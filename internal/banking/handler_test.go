@@ -79,6 +79,6 @@ func expectedResponse(t *testing.T,
 	}
 
 	if string(res) != body {
-		t.Fatalf("expected response to be %s, was %s", string(res), body)
+		t.Fatalf("expected response to be %s, was %s", body, string(res))
 	}
 }

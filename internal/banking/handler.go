@@ -35,13 +35,17 @@ func NewBalanceHandler(accounts []Account) http.HandlerFunc {
 
 type Event struct {
 	Type        string  `json:"type"`
-	Destination string  `json:"destination"`
+	Destination int64   `json:"destination,string"`
 	Amount      float64 `json:"amount"`
 }
 
 type Destination struct {
-	ID      string `json:"id"`
-	Balance int64  `json:"balance"`
+	ID      int64 `json:"id,string"`
+	Balance int64 `json:"balance"`
+}
+
+func AccountToDestination(account Account) Destination {
+	return Destination{ID: account.id, Balance: account.balanceCents / multiplier}
 }
 
 func NewEventHandler(accounts []Account) http.HandlerFunc {
@@ -56,10 +60,11 @@ func NewEventHandler(accounts []Account) http.HandlerFunc {
 		if err != nil {
 			slog.Error("failed to parse request body", "error", err.Error())
 		} else {
-			slog.Info("balance request", slog.String("accountID", event.Destination), slog.Float64("amount", event.Amount))
+			slog.Info("balance request", slog.Int64("accountID", event.Destination), slog.Float64("amount", event.Amount))
 		}
 
-		response := map[string]any{"destination": Destination{ID: event.Destination, Balance: int64(event.Amount)}}
+		account := NewAccount(event.Destination, event.Amount)
+		response := map[string]Destination{"destination": AccountToDestination(account)}
 		j, err := json.Marshal(response)
 		if err != nil {
 			slog.Error("failed to parse response body", "error", err.Error())
