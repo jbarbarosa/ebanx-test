@@ -1,7 +1,9 @@
 package banking_test
 
 import (
+	"bytes"
 	"ebanx/internal/banking"
+	"encoding/json/v2"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -37,6 +39,28 @@ func TestBalanceHandler(t *testing.T) {
 		handler(recorder, req)
 
 		expectedResponse(t, recorder, http.StatusOK, "20")
+	})
+}
+
+func TestEventHandler(t *testing.T) {
+	t.Run("a deposit should create an account, when it does not exist, with that balance", func(t *testing.T) {
+		payload := map[string]any{"type": "deposit", "destination": "100", "amount": 10}
+		j, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		req := httptest.NewRequest("POST", "/event", bytes.NewReader(j))
+		req.Header.Set("Content-Type", "application/json")
+
+		accountState := []banking.Account{banking.NewAccount(1234, 20)}
+		recorder := httptest.NewRecorder()
+		handler := banking.NewEventHandler(accountState)
+
+		handler(recorder, req)
+
+		want := string(`{"destination": {"id":"100", "balance":10}}`)
+		expectedResponse(t, recorder, http.StatusCreated, want)
 	})
 }
 
