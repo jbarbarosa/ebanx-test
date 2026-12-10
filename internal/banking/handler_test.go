@@ -46,7 +46,7 @@ func expectedResponse(t *testing.T,
 	body string) {
 	code := rec.Result().StatusCode
 	if code != statusCode {
-		t.Fatalf("expected status to be %d, got %d", http.StatusNotFound, code)
+		t.Fatalf("expected status to be %d, got %d", statusCode, code)
 	}
 
 	res, err := io.ReadAll(rec.Result().Body)
