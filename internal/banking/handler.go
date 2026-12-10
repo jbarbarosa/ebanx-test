@@ -21,16 +21,18 @@ func NewBalanceHandler(accounts []Account) http.HandlerFunc {
 			slog.Info("balance request", slog.Int64("accountID", id))
 		}
 
+		var account Account
 		var found bool
 		for _, acc := range accounts {
 			if acc.id == id {
 				found = true
+				account = acc
 				break
 			}
 		}
 		if found {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("20"))
+			w.Write([]byte(account.BalanceToDisplay()))
 		} else {
 			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte("0"))

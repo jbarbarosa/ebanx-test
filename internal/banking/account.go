@@ -1,5 +1,7 @@
 package banking
 
+import "fmt"
+
 const multiplier = 100
 
 type Account struct {
@@ -13,4 +15,9 @@ func NewAccount(id int64, balance float64) Account {
 
 func (a Account) BalanceCents() int64 {
 	return a.balanceCents
+}
+
+func (a Account) BalanceToDisplay() string {
+	balance := a.balanceCents / multiplier
+	return fmt.Sprintf("%d", balance)
 }
