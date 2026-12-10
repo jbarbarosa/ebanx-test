@@ -39,6 +39,11 @@ type Event struct {
 	Amount      float64 `json:"amount"`
 }
 
+type Destination struct {
+	ID      string `json:"id"`
+	Balance int64  `json:"balance"`
+}
+
 func NewEventHandler(accounts []Account) http.HandlerFunc {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
@@ -54,7 +59,13 @@ func NewEventHandler(accounts []Account) http.HandlerFunc {
 			slog.Info("balance request", slog.String("accountID", event.Destination), slog.Float64("amount", event.Amount))
 		}
 
+		response := map[string]any{"destination": Destination{ID: event.Destination, Balance: int64(event.Amount)}}
+		j, err := json.Marshal(response)
+		if err != nil {
+			slog.Error("failed to parse response body", "error", err.Error())
+		}
+
 		w.WriteHeader(http.StatusCreated)
-		w.Write([]byte(`{"destination": {"id":"100", "balance":10}}`))
+		w.Write(j)
 	}
 }

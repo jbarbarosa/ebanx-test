@@ -59,7 +59,7 @@ func TestEventHandler(t *testing.T) {
 
 		handler(recorder, req)
 
-		want := string(`{"destination": {"id":"100", "balance":10}}`)
+		want := string(`{"destination":{"id":"100","balance":10}}`)
 		expectedResponse(t, recorder, http.StatusCreated, want)
 	})
 }
@@ -79,6 +79,6 @@ func expectedResponse(t *testing.T,
 	}
 
 	if string(res) != body {
-		t.Fatalf("expected response to be %s, was %s", body, string(res))
+		t.Fatalf("expected response to be %s, was %s", string(res), body)
 	}
 }
