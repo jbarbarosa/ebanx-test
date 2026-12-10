@@ -48,7 +48,7 @@ func AccountToDestination(account Account) Destination {
 	return Destination{ID: account.id, Balance: account.balanceCents / multiplier}
 }
 
-func NewEventHandler(accounts []Account) http.HandlerFunc {
+func NewEventHandler(store *AccountStore) http.HandlerFunc {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
@@ -64,6 +64,7 @@ func NewEventHandler(accounts []Account) http.HandlerFunc {
 		}
 
 		account := NewAccount(event.Destination, event.Amount)
+		store.AddAccount(account)
 		response := map[string]Destination{"destination": AccountToDestination(account)}
 		j, err := json.Marshal(response)
 		if err != nil {

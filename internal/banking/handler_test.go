@@ -53,14 +53,17 @@ func TestEventHandler(t *testing.T) {
 		req := httptest.NewRequest("POST", "/event", bytes.NewReader(j))
 		req.Header.Set("Content-Type", "application/json")
 
-		accountState := []banking.Account{banking.NewAccount(1234, 20)}
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
-		handler := banking.NewEventHandler(accountState)
+		handler := banking.NewEventHandler(accountStore)
 
 		handler(recorder, req)
 
 		want := string(`{"destination":{"id":"100","balance":10}}`)
 		expectedResponse(t, recorder, http.StatusCreated, want)
+		if _, found := accountStore.FindAccountByID(100); !found {
+			t.Fatal("expected to find the created account in the store, did not find it")
+		}
 	})
 }
 
