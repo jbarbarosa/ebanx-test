@@ -1,0 +1,16 @@
+package banking
+
+const multiplier = 100
+
+type Account struct {
+	id           int64
+	balanceCents int64
+}
+
+func NewAccount(id int64, balance float64) Account {
+	return Account{id, int64(balance * multiplier)}
+}
+
+func (a Account) BalanceCents() int64 {
+	return a.balanceCents
+}
