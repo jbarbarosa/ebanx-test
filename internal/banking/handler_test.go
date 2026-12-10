@@ -2,6 +2,7 @@ package banking_test
 
 import (
 	"ebanx/internal/banking"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -23,6 +24,15 @@ func TestBalanceHandler(t *testing.T) {
 		code := recorder.Result().StatusCode
 		if code != http.StatusNotFound {
 			t.Fatalf("expected status to be %d, got %d", http.StatusNotFound, code)
+		}
+
+		res, err := io.ReadAll(recorder.Result().Body)
+		if err != nil {
+			t.Fatal("failed reading response body:", err)
+		}
+
+		if string(res) != "0" {
+			t.Fatalf("expected response to be %s, was %s", "0", string(res))
 		}
 	})
 }
