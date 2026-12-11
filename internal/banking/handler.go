@@ -63,14 +63,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			slog.Info("balance request", slog.Int64("accountID", event.Destination), slog.Float64("amount", event.Amount))
 		}
 
-		account, found := store.FindAccountByID(event.Destination)
-		if found {
-			account = account.AddBalance(int64(event.Amount * multiplier))
-		} else {
-			account = NewAccount(event.Destination, event.Amount)
-		}
-
-		store.UpsertAccount(account)
+		account := Deposit(store, event.Destination, event.Amount)
 		response := map[string]Destination{"destination": AccountToDestination(account)}
 		j, err := json.Marshal(response)
 		if err != nil {

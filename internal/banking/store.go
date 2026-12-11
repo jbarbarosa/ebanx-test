@@ -27,15 +27,13 @@ func (as *AccountStore) FindAccountByID(id int64) (Account, bool) {
 	return Account{}, false
 }
 
-func (as *AccountStore) UpsertAccount(account Account) Account {
+func (as *AccountStore) UpdateBalance(id int64, newBalanceCents int64) {
 	for i := range as.accounts {
-		if as.accounts[i].id == account.id {
+		if as.accounts[i].id == id {
 			as.mu.Lock()
 			defer as.mu.Unlock()
-			as.accounts[i] = account
-			return account
+			as.accounts[i].balanceCents = newBalanceCents
+			return
 		}
 	}
-	as.AddAccount(account)
-	return account
 }
