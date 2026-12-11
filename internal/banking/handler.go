@@ -5,17 +5,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
 	"strconv"
 )
 
 func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
 		id, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 10, 64)
 		if err != nil {
 			slog.Error("failed to parse account_id", "error", err.Error())
@@ -29,8 +23,7 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 			writeNotFound(w)
 			return
 		}
-		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, BaseFromCents(account.BalanceCents()))
+		writeJSON(w, http.StatusOK, BaseFromCents(account.BalanceCents()))
 	}
 }
 
@@ -61,15 +54,13 @@ func AccountToResponse(account Account) AccountResponse {
 func NewResetHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		store.Reset()
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("OK"))
 	}
 }
 
 func NewEventHandler(store *AccountStore) http.HandlerFunc {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-
 	return func(w http.ResponseWriter, r *http.Request) {
 		var event Event
 		if err := json.UnmarshalRead(r.Body, &event, json.RejectUnknownMembers(true)); err != nil {
@@ -129,6 +120,5 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeNotFound(w http.ResponseWriter) {
-	w.WriteHeader(http.StatusNotFound)
-	w.Write([]byte("0"))
+	writeJSON(w, http.StatusNotFound, 0)
 }
