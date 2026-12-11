@@ -71,64 +71,58 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 	slog.SetDefault(logger)
 
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
 		var event Event
-
-		err := json.UnmarshalRead(r.Body, &event, json.RejectUnknownMembers(true))
-		if err != nil {
+		if err := json.UnmarshalRead(r.Body, &event, json.RejectUnknownMembers(true)); err != nil {
 			slog.Error("failed to parse request body", "error", err.Error())
-		} else {
-			slog.Info("event request",
-				slog.String("type", string(event.Type)),
-				slog.Int64("origin", event.Origin),
-				slog.Int64("destination", event.Destination),
-				slog.Int64("amount", event.Amount))
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
 		}
+		slog.Info("event request",
+			slog.String("type", string(event.Type)),
+			slog.Int64("origin", event.Origin),
+			slog.Int64("destination", event.Destination),
+			slog.Int64("amount", event.Amount))
 
 		switch event.Type {
 		case EventDeposit:
-			account := Deposit(store, event.Destination, event.Amount)
-			response := map[string]AccountResponse{"destination": AccountToResponse(account)}
-			j, err := json.Marshal(response)
-			if err != nil {
-				slog.Error("failed to parse response body", "error", err.Error())
-			}
-
-			w.WriteHeader(http.StatusCreated)
-			w.Write(j)
-
+			to := AccountToResponse(Deposit(store, event.Destination, event.Amount))
+			writeJSON(w, http.StatusCreated, EventResponse{Destination: &to})
 		case EventWithdraw:
-			account, err := Withdraw(store, event.Origin, event.Amount)
+			acc, err := Withdraw(store, event.Origin, event.Amount)
 			if err != nil {
-				w.WriteHeader(http.StatusNotFound)
-				w.Write([]byte("0"))
+				writeNotFound(w)
 				return
 			}
-			response := map[string]AccountResponse{"origin": AccountToResponse(account)}
-			j, err := json.Marshal(response)
-			if err != nil {
-				slog.Error("failed to parse response body", "error", err.Error())
-			}
-
-			w.WriteHeader(http.StatusCreated)
-			w.Write(j)
+			from := AccountToResponse(acc)
+			writeJSON(w, http.StatusCreated, EventResponse{Origin: &from})
 		case EventTransfer:
-			transference, err := Transfer(store, event.Origin, event.Destination, event.Amount)
+			t, err := Transfer(store, event.Origin, event.Destination, event.Amount)
 			if err != nil {
-				w.WriteHeader(http.StatusNotFound)
-				w.Write([]byte("0"))
+				writeNotFound(w)
 				return
 			}
-
-			response := map[string]any{"origin": AccountToResponse(transference.FromAccount),
-				"destination": AccountToResponse(transference.ToAccount)}
-			j, err := json.Marshal(response)
-			if err != nil {
-				slog.Error("failed to parse response body", "error", err.Error())
-			}
-
-			w.WriteHeader(http.StatusCreated)
-			w.Write(j)
+			from, to := AccountToResponse(t.FromAccount), AccountToResponse(t.ToAccount)
+			writeJSON(w, http.StatusCreated, EventResponse{Origin: &from, Destination: &to})
+		default:
+			http.Error(w, fmt.Sprintf("unknown event type: %q", event.Type), http.StatusBadRequest)
 		}
 	}
+}
+
+type EventResponse struct {
+	Origin      *AccountResponse `json:"origin,omitzero"`
+	Destination *AccountResponse `json:"destination,omitzero"`
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if err := json.MarshalWrite(w, v); err != nil {
+		slog.Error("failed to encode response body", "error", err.Error())
+	}
+}
+
+func writeNotFound(w http.ResponseWriter) {
+	w.WriteHeader(http.StatusNotFound)
+	w.Write([]byte("0"))
 }
