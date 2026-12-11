@@ -38,8 +38,8 @@ func TestWithdraw(t *testing.T) {
 			t.Fatal("expected error, got none")
 		}
 
-		if match := errors.Is(err, banking.ErrWithdrawAccountNotExist); !match {
-			t.Fatalf("expected error to match withdrawal error, did not: %v", err)
+		if match := errors.Is(err, banking.ErrAccountNotFound); !match {
+			t.Fatalf("expected error to match account not found, did not: %v", err)
 		}
 	})
 
@@ -84,8 +84,17 @@ func TestTransfer(t *testing.T) {
 			t.Fatal("expected error, got none")
 		}
 
-		if match := errors.Is(err, banking.ErrTransferAccountNotExist); !match {
-			t.Fatalf("expected error to match transfer error, did not: %v", err)
+		if match := errors.Is(err, banking.ErrAccountNotFound); !match {
+			t.Fatalf("expected error to match account not found, did not: %v", err)
+		}
+	})
+
+	t.Run("should report not enough balance instead of a missing account", func(t *testing.T) {
+		accountStore := newStore()
+		_, err := banking.Transfer(accountStore, 1234, 4321, 2001)
+
+		if !errors.Is(err, banking.ErrNotEnoughBalance) {
+			t.Fatalf("expected error to be %v, was %v", banking.ErrNotEnoughBalance, err)
 		}
 	})
 

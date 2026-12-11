@@ -1,10 +1,14 @@
 package banking
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
-var ErrWithdrawAccountNotExist = errors.New("the account does not exist for withdrawal")
-var ErrTransferAccountNotExist = errors.New("the account to transfer from does not exist")
-var ErrNotEnoughBalance = errors.New("the account does not have enough balance")
+var (
+	ErrAccountNotFound  = errors.New("account not found")
+	ErrNotEnoughBalance = errors.New("not enough balance")
+)
 
 func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
 	account, found := store.FindAccountByID(accountID)
@@ -22,7 +26,7 @@ func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
 func Withdraw(store *AccountStore, accountID int64, amount Cents) (Account, error) {
 	account, found := store.FindAccountByID(accountID)
 	if !found {
-		return account, ErrWithdrawAccountNotExist
+		return account, ErrAccountNotFound
 	}
 
 	if account.BalanceCents() < amount {
@@ -41,7 +45,7 @@ type TransferResult struct {
 func Transfer(store *AccountStore, fromAccountID, toAccountID int64, amount Cents) (TransferResult, error) {
 	from, err := Withdraw(store, fromAccountID, amount)
 	if err != nil {
-		return TransferResult{}, ErrTransferAccountNotExist
+		return TransferResult{}, fmt.Errorf("transfer from account %d: %w", fromAccountID, err)
 	}
 	to := Deposit(store, toAccountID, amount)
 	return TransferResult{from, to}, nil
