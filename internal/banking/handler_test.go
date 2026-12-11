@@ -80,14 +80,14 @@ func TestEventHandler(t *testing.T) {
 		expectedResponse(t, response, http.StatusNotFound, want)
 	})
 
-	t.Run("a withdrawal request from an existing account should respond with the new balance", func(t *testing.T) {
-		j := []byte(`{"type": "withdraw", "origin": "1234", "amount": 5}`)
+	t.Run("a transfer request from a missing account should respond with not-found", func(t *testing.T) {
+		j := []byte(`{"type": "transfer", "origin": "300", "amount": 15, "destination": "1234"}`)
 		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
 		response := makeEventRequest(req)
 
-		want := string(`{"origin":{"id":"1234","balance":15}}`)
-		expectedResponse(t, response, http.StatusCreated, want)
+		want := string(`0`)
+		expectedResponse(t, response, http.StatusNotFound, want)
 	})
 }
 

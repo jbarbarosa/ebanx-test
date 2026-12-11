@@ -48,8 +48,11 @@ type Destination struct {
 
 type EventType string
 
-const EventDeposit EventType = "deposit"
-const EventWithdraw EventType = "withdraw"
+const (
+	EventDeposit  EventType = "deposit"
+	EventWithdraw EventType = "withdraw"
+	EventTransfer EventType = "transfer"
+)
 
 func AccountToDestination(account Account) Destination {
 	return Destination{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
@@ -97,6 +100,13 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 
 			w.WriteHeader(http.StatusCreated)
 			w.Write(j)
+		case EventTransfer:
+			_, err := Transfer(store, event.Origin, event.Destination, event.Amount)
+			if err != nil {
+				w.WriteHeader(http.StatusNotFound)
+				w.Write([]byte("0"))
+				return
+			}
 		}
 	}
 }
