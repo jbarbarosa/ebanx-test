@@ -11,7 +11,7 @@ import (
 
 func TestBalanceHandler(t *testing.T) {
 	t.Run("get balance for non-existing account should return not-found and zero balance", func(t *testing.T) {
-		req := mustMakeRequest("GET", "/balance?account_id=1234", nil)
+		req := mustBuildRequest("GET", "/balance?account_id=1234", nil)
 
 		accountStore := banking.NewAccountStore([]banking.Account{})
 		recorder := httptest.NewRecorder()
@@ -23,7 +23,7 @@ func TestBalanceHandler(t *testing.T) {
 	})
 
 	t.Run("get balance for existing account should return http-ok and the balance", func(t *testing.T) {
-		req := mustMakeRequest("GET", "/balance?account_id=1234", nil)
+		req := mustBuildRequest("GET", "/balance?account_id=1234", nil)
 
 		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
@@ -38,7 +38,7 @@ func TestBalanceHandler(t *testing.T) {
 func TestEventHandler(t *testing.T) {
 	t.Run("a deposit should create an account, when it does not exist, with that balance", func(t *testing.T) {
 		j := []byte(`{"type": "deposit", "destination": "100", "amount": 10}`)
-		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
 		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
@@ -55,7 +55,7 @@ func TestEventHandler(t *testing.T) {
 
 	t.Run("a deposit should add to the account when it already exists", func(t *testing.T) {
 		j := []byte(`{"type": "deposit", "destination": "1234", "amount": 10}`)
-		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
 		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
@@ -72,30 +72,22 @@ func TestEventHandler(t *testing.T) {
 
 	t.Run("a withdrawal request from a missing account should respond with not-found", func(t *testing.T) {
 		j := []byte(`{"type": "withdraw", "origin": "200", "amount": 10}`)
-		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
-		recorder := httptest.NewRecorder()
-		handler := banking.NewEventHandler(accountStore)
-
-		handler(recorder, req)
+		response := makeEventRequest(req)
 
 		want := string(`0`)
-		expectedResponse(t, recorder, http.StatusNotFound, want)
+		expectedResponse(t, response, http.StatusNotFound, want)
 	})
 
 	t.Run("a withdrawal request from an existing account should respond with the new balance", func(t *testing.T) {
 		j := []byte(`{"type": "withdraw", "origin": "1234", "amount": 5}`)
-		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
-		recorder := httptest.NewRecorder()
-		handler := banking.NewEventHandler(accountStore)
-
-		handler(recorder, req)
+		response := makeEventRequest(req)
 
 		want := string(`{"origin":{"id":"1234","balance":15}}`)
-		expectedResponse(t, recorder, http.StatusCreated, want)
+		expectedResponse(t, response, http.StatusCreated, want)
 	})
 }
 
@@ -118,11 +110,20 @@ func expectedResponse(t *testing.T,
 	}
 }
 
-func mustMakeRequest(method, url string, body io.Reader) *http.Request {
+func mustBuildRequest(method, url string, body io.Reader) *http.Request {
 	if req, err := http.NewRequest(method, url, body); err != nil {
 		panic(err)
 	} else {
 		req.Header.Set("Content-Type", "application/json")
 		return req
 	}
+}
+
+func makeEventRequest(req *http.Request) *httptest.ResponseRecorder {
+	accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+	recorder := httptest.NewRecorder()
+	handler := banking.NewEventHandler(accountStore)
+
+	handler(recorder, req)
+	return recorder
 }
