@@ -101,12 +101,22 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			w.WriteHeader(http.StatusCreated)
 			w.Write(j)
 		case EventTransfer:
-			_, err := Transfer(store, event.Origin, event.Destination, event.Amount)
+			transference, err := Transfer(store, event.Origin, event.Destination, event.Amount)
 			if err != nil {
 				w.WriteHeader(http.StatusNotFound)
 				w.Write([]byte("0"))
 				return
 			}
+
+			response := map[string]any{"origin": AccountToDestination(transference.FromAccount),
+				"destination": AccountToDestination(transference.ToAccount)}
+			j, err := json.Marshal(response)
+			if err != nil {
+				slog.Error("failed to parse response body", "error", err.Error())
+			}
+
+			w.WriteHeader(http.StatusCreated)
+			w.Write(j)
 		}
 	}
 }
