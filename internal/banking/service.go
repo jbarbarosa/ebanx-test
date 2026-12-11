@@ -5,10 +5,10 @@ import "errors"
 var ErrWithdrawAccountNotExist = errors.New("the account does not exist for withdrawal")
 var ErrTransferAccountNotExist = errors.New("the account to transfer from does not exist")
 
-func Deposit(store *AccountStore, accountID int64, amount int64) Account {
+func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
 	account, found := store.FindAccountByID(accountID)
 	if found {
-		account = account.AddBalance(CentsFromBase(amount))
+		account = account.AddBalance(amount)
 		store.UpdateBalance(account.id, account.balanceCents)
 	} else {
 		account = NewAccount(accountID, amount)
@@ -18,12 +18,12 @@ func Deposit(store *AccountStore, accountID int64, amount int64) Account {
 	return account
 }
 
-func Withdraw(store *AccountStore, accountID, amount int64) (Account, error) {
+func Withdraw(store *AccountStore, accountID int64, amount Cents) (Account, error) {
 	account, found := store.FindAccountByID(accountID)
 	if !found {
 		return account, ErrWithdrawAccountNotExist
 	}
-	account = account.SubtractBalance(CentsFromBase(amount))
+	account = account.SubtractBalance(amount)
 	store.UpdateBalance(accountID, account.BalanceCents())
 	return account, nil
 }
@@ -32,7 +32,7 @@ type TransferResult struct {
 	FromAccount, ToAccount Account
 }
 
-func Transfer(store *AccountStore, fromAccountID, toAccountID, amount int64) (TransferResult, error) {
+func Transfer(store *AccountStore, fromAccountID, toAccountID int64, amount Cents) (TransferResult, error) {
 	from, err := Withdraw(store, fromAccountID, amount)
 	if err != nil {
 		return TransferResult{}, ErrTransferAccountNotExist

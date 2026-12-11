@@ -83,12 +83,14 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			slog.Int64("destination", event.Destination),
 			slog.Int64("amount", event.Amount))
 
+		amount := CentsFromBase(event.Amount)
+
 		switch event.Type {
 		case EventDeposit:
-			to := AccountToResponse(Deposit(store, event.Destination, event.Amount))
+			to := AccountToResponse(Deposit(store, event.Destination, amount))
 			writeJSON(w, http.StatusCreated, EventResponse{Destination: &to})
 		case EventWithdraw:
-			acc, err := Withdraw(store, event.Origin, event.Amount)
+			acc, err := Withdraw(store, event.Origin, amount)
 			if err != nil {
 				writeNotFound(w)
 				return
@@ -96,7 +98,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			from := AccountToResponse(acc)
 			writeJSON(w, http.StatusCreated, EventResponse{Origin: &from})
 		case EventTransfer:
-			t, err := Transfer(store, event.Origin, event.Destination, event.Amount)
+			t, err := Transfer(store, event.Origin, event.Destination, amount)
 			if err != nil {
 				writeNotFound(w)
 				return

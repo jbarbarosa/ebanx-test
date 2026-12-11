@@ -25,7 +25,7 @@ func TestBalanceHandler(t *testing.T) {
 	t.Run("get balance for existing account should return http-ok and the balance", func(t *testing.T) {
 		req := mustBuildRequest("GET", "/balance?account_id=1234", nil)
 
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, banking.CentsFromBase(20))})
 		recorder := httptest.NewRecorder()
 		handler := banking.NewBalanceHandler(accountStore)
 
@@ -40,7 +40,7 @@ func TestEventHandler(t *testing.T) {
 		j := []byte(`{"type": "deposit", "destination": "100", "amount": 10}`)
 		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, banking.CentsFromBase(20))})
 		recorder := httptest.NewRecorder()
 		handler := banking.NewEventHandler(accountStore)
 
@@ -57,7 +57,7 @@ func TestEventHandler(t *testing.T) {
 		j := []byte(`{"type": "deposit", "destination": "1234", "amount": 10}`)
 		req := mustBuildRequest("POST", "/event", bytes.NewReader(j))
 
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, banking.CentsFromBase(20))})
 		recorder := httptest.NewRecorder()
 		handler := banking.NewEventHandler(accountStore)
 
@@ -66,7 +66,7 @@ func TestEventHandler(t *testing.T) {
 		want := string(`{"destination":{"id":"1234","balance":30}}`)
 		expectedResponse(t, recorder, http.StatusCreated, want)
 		if account, _ := accountStore.FindAccountByID(1234); account.BalanceCents() != 3000 {
-			t.Fatalf("expected to find the account in the store with balance 300, found %d", account.BalanceCents())
+			t.Fatalf("expected to find the account in the store with balance 3000, found %d", account.BalanceCents())
 		}
 	})
 
@@ -114,7 +114,7 @@ func TestEventHandler(t *testing.T) {
 func TestResetHandler(t *testing.T) {
 	t.Run("should wipe the store", func(t *testing.T) {
 		req := mustBuildRequest("POST", "/reset", nil)
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, banking.CentsFromBase(20))})
 		recorder := httptest.NewRecorder()
 		handler := banking.NewResetHandler(accountStore)
 
@@ -153,7 +153,7 @@ func mustBuildRequest(method, url string, body io.Reader) *http.Request {
 }
 
 func makeEventRequest(req *http.Request) *httptest.ResponseRecorder {
-	accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+	accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, banking.CentsFromBase(20))})
 	recorder := httptest.NewRecorder()
 	handler := banking.NewEventHandler(accountStore)
 

@@ -9,7 +9,7 @@ import (
 func TestDeposit(t *testing.T) {
 	t.Run("should add to an existing account's balance", func(t *testing.T) {
 		accountStore := newStore()
-		account := banking.Deposit(accountStore, 1234, 10)
+		account := banking.Deposit(accountStore, 1234, 1000)
 
 		if account.BalanceCents() != 3000 {
 			t.Fatalf("expected account balance to be 3000, was %d", account.BalanceCents())
@@ -18,7 +18,7 @@ func TestDeposit(t *testing.T) {
 
 	t.Run("should create an account when the id does not match an existing one", func(t *testing.T) {
 		accountStore := newStore()
-		account := banking.Deposit(accountStore, 1, 10)
+		account := banking.Deposit(accountStore, 1, 1000)
 
 		if account.ID() != 1 {
 			t.Fatalf("expected to find an account with id 1, found %d", account.ID())
@@ -33,7 +33,7 @@ func TestDeposit(t *testing.T) {
 func TestWithdraw(t *testing.T) {
 	t.Run("should error when the account does not exist", func(t *testing.T) {
 		accountStore := newStore()
-		_, err := banking.Withdraw(accountStore, 1, 10)
+		_, err := banking.Withdraw(accountStore, 1, 1000)
 		if err == nil {
 			t.Fatal("expected error, got none")
 		}
@@ -45,7 +45,7 @@ func TestWithdraw(t *testing.T) {
 
 	t.Run("should deduct from the balance when account exists", func(t *testing.T) {
 		accountStore := newStore()
-		account, err := banking.Withdraw(accountStore, 1234, 5)
+		account, err := banking.Withdraw(accountStore, 1234, 500)
 		if err != nil {
 			t.Fatal("expected error, got none")
 		}
@@ -63,7 +63,7 @@ func TestWithdraw(t *testing.T) {
 func TestTransfer(t *testing.T) {
 	t.Run("should fail to transfer-from non-existing account", func(t *testing.T) {
 		accountStore := newStore()
-		_, err := banking.Transfer(accountStore, 4321, 1234, 100)
+		_, err := banking.Transfer(accountStore, 4321, 1234, 10000)
 		if err == nil {
 			t.Fatal("expected error, got none")
 		}
@@ -75,7 +75,7 @@ func TestTransfer(t *testing.T) {
 
 	t.Run("should create the trasnfer-to account when it does not exist", func(t *testing.T) {
 		accountStore := newStore()
-		transferResult, err := banking.Transfer(accountStore, 1234, 4321, 100)
+		transferResult, err := banking.Transfer(accountStore, 1234, 4321, 10000)
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
@@ -87,5 +87,5 @@ func TestTransfer(t *testing.T) {
 }
 
 func newStore() *banking.AccountStore {
-	return banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+	return banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 2000)})
 }

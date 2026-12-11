@@ -17,8 +17,8 @@ type Account struct {
 	balanceCents Cents
 }
 
-func NewAccount(id int64, balance int64) Account {
-	return Account{id, CentsFromBase(balance)}
+func NewAccount(id int64, balance Cents) Account {
+	return Account{id, balance}
 }
 
 func (a Account) BalanceCents() Cents {

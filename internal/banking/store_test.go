@@ -8,7 +8,7 @@ import (
 func TestStore_FindAccount(t *testing.T) {
 	t.Run("does not find a non-existent account", func(t *testing.T) {
 		var id int64 = 1
-		store := banking.NewAccountStore([]banking.Account{banking.NewAccount(id, 100)})
+		store := banking.NewAccountStore([]banking.Account{banking.NewAccount(id, 10000)})
 		acc, found := store.FindAccountByID(id + 1)
 		if found {
 			t.Fatalf("should not have found an account with id 1, but found %v", acc)
@@ -17,7 +17,7 @@ func TestStore_FindAccount(t *testing.T) {
 
 	t.Run("finds existing account", func(t *testing.T) {
 		var id int64 = 1
-		store := banking.NewAccountStore([]banking.Account{banking.NewAccount(id, 100)})
+		store := banking.NewAccountStore([]banking.Account{banking.NewAccount(id, 10000)})
 		account, found := store.FindAccountByID(id)
 		if !found {
 			t.Fatalf("should have found an account with id 1, but found nothing")
