@@ -69,6 +69,20 @@ func TestEventHandler(t *testing.T) {
 			t.Fatalf("expected to find the account in the store with balance 300, found %d", account.BalanceCents())
 		}
 	})
+
+	t.Run("a withdrawal request from a missing account should respond with not-found", func(t *testing.T) {
+		j := []byte(`{"type": "withdrawal", "origin": "200", "amount": 10}`)
+		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		recorder := httptest.NewRecorder()
+		handler := banking.NewEventHandler(accountStore)
+
+		handler(recorder, req)
+
+		want := string(`0`)
+		expectedResponse(t, recorder, http.StatusNotFound, want)
+	})
 }
 
 func expectedResponse(t *testing.T,
