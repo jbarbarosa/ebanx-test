@@ -3,6 +3,7 @@ package banking
 import "errors"
 
 var ErrWithdrawAccountNotExist = errors.New("the account does not exist for withdrawal")
+var ErrTransferAccountNotExist = errors.New("the account to transfer from does not exist")
 
 func Deposit(store *AccountStore, accountID int64, amount int64) Account {
 	account, found := store.FindAccountByID(accountID)
@@ -25,4 +26,8 @@ func Withdraw(store *AccountStore, accountID, amount int64) (Account, error) {
 	account = account.SubtractBalance(CentsFromBase(amount))
 	store.UpdateBalance(accountID, account.BalanceCents())
 	return account, nil
+}
+
+func Transfer(store *AccountStore, fromAccountID, toAccountID, amount int64) ([]Account, error) {
+	return []Account{}, ErrTransferAccountNotExist
 }
