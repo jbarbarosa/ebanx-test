@@ -35,16 +35,21 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 }
 
 type Event struct {
-	Type        string `json:"type"`
-	Destination int64  `json:"destination,string"`
-	Origin      int64  `json:"origin,string"`
-	Amount      int64  `json:"amount"`
+	Type        EventType `json:"type"`
+	Destination int64     `json:"destination,string"`
+	Origin      int64     `json:"origin,string"`
+	Amount      int64     `json:"amount"`
 }
 
 type Destination struct {
 	ID      int64 `json:"id,string"`
 	Balance int64 `json:"balance"`
 }
+
+type EventType string
+
+const EventDeposit EventType = "deposit"
+const EventWithdraw EventType = "withdraw"
 
 func AccountToDestination(account Account) Destination {
 	return Destination{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
@@ -66,7 +71,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 		}
 
 		switch event.Type {
-		case "deposit":
+		case EventDeposit:
 			account := Deposit(store, event.Destination, event.Amount)
 			response := map[string]Destination{"destination": AccountToDestination(account)}
 			j, err := json.Marshal(response)
@@ -77,14 +82,14 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			w.WriteHeader(http.StatusCreated)
 			w.Write(j)
 
-		case "withdrawal":
+		case EventWithdraw:
 			account, err := Withdraw(store, event.Origin, event.Amount)
 			if err != nil {
 				w.WriteHeader(http.StatusNotFound)
 				w.Write([]byte("0"))
 				return
 			}
-			response := map[string]Destination{"destination": AccountToDestination(account)}
+			response := map[string]Destination{"origin": AccountToDestination(account)}
 			j, err := json.Marshal(response)
 			if err != nil {
 				slog.Error("failed to parse response body", "error", err.Error())
