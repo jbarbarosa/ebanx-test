@@ -25,12 +25,3 @@ func (a Account) BalanceToDisplay() string {
 	balance := a.balanceCents / multiplier
 	return fmt.Sprintf("%d", balance)
 }
-
-func FindAccountbyID(accounts []Account, id int64) (Account, bool) {
-	for _, acc := range accounts {
-		if acc.id == id {
-			return acc, true
-		}
-	}
-	return Account{}, false
-}

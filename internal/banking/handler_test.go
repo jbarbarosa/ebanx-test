@@ -17,9 +17,9 @@ func TestBalanceHandler(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		accountState := []banking.Account{}
+		accountStore := banking.NewAccountStore([]banking.Account{})
 		recorder := httptest.NewRecorder()
-		handler := banking.NewBalanceHandler(accountState)
+		handler := banking.NewBalanceHandler(accountStore)
 
 		handler(recorder, req)
 
@@ -32,9 +32,9 @@ func TestBalanceHandler(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		accountState := []banking.Account{banking.NewAccount(1234, 20)}
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
-		handler := banking.NewBalanceHandler(accountState)
+		handler := banking.NewBalanceHandler(accountStore)
 
 		handler(recorder, req)
 

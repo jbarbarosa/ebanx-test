@@ -8,7 +8,7 @@ import (
 	"strconv"
 )
 
-func NewBalanceHandler(accounts []Account) http.HandlerFunc {
+func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
@@ -22,7 +22,7 @@ func NewBalanceHandler(accounts []Account) http.HandlerFunc {
 			slog.Info("balance request", slog.Int64("accountID", id))
 		}
 
-		account, found := FindAccountbyID(accounts, id)
+		account, found := store.FindAccountByID(id)
 		if found {
 			w.WriteHeader(http.StatusOK)
 			w.Write([]byte(account.BalanceToDisplay()))

@@ -5,9 +5,10 @@ import (
 )
 
 func NewServer() *http.ServeMux {
-	accounts := []Account{NewAccount(100, 20)}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /balance", NewBalanceHandler(accounts))
+	store := NewAccountStore([]Account{})
+	mux.HandleFunc("GET /balance", NewBalanceHandler(store))
+	mux.HandleFunc("POST /event", NewEventHandler(store))
 
 	return mux
 }

@@ -35,28 +35,3 @@ func TestAccountBalance(t *testing.T) {
 		}
 	})
 }
-
-func TestFindAccount(t *testing.T) {
-	t.Run("does not find a non-existent account", func(t *testing.T) {
-		acc, found := banking.FindAccountbyID([]banking.Account{}, 1)
-		if found {
-			t.Fatalf("should not have found an account with id 1, but found %v", acc)
-		}
-	})
-
-	t.Run("finds existing account", func(t *testing.T) {
-		accounts := []banking.Account{banking.NewAccount(1, 20)}
-		account, found := banking.FindAccountbyID(accounts, 1)
-		if !found {
-			t.Fatalf("should have found an account with id 1, but found nothing")
-		}
-
-		if id := account.ID(); id != 1 {
-			t.Fatalf("should have found an account of id 1, found %d", id)
-		}
-
-		if balance := account.BalanceToDisplay(); balance != "20" {
-			t.Fatalf("should have found an account of balance 20, found %s", balance)
-		}
-	})
-}
