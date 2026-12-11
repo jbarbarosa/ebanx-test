@@ -60,7 +60,7 @@ func AccountToResponse(account Account) AccountResponse {
 
 func NewResetHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		store = NewAccountStore([]Account{})
+		store.Reset()
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte("OK"))
 	}

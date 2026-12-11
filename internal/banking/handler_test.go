@@ -138,6 +138,9 @@ func TestResetHandler(t *testing.T) {
 		handler(recorder, req)
 		want := "OK"
 		expectedResponse(t, recorder, http.StatusOK, want)
+		if _, found := accountStore.FindAccountByID(1234); found {
+			t.Fatal("expected the store to be empty after reset, but found account 1234")
+		}
 	})
 }
 

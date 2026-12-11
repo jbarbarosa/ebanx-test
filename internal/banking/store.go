@@ -37,3 +37,9 @@ func (as *AccountStore) UpdateBalance(id int64, newBalanceCents Cents) {
 		}
 	}
 }
+
+func (as *AccountStore) Reset() {
+	as.mu.Lock()
+	defer as.mu.Unlock()
+	as.accounts = nil
+}
