@@ -25,3 +25,8 @@ func (a Account) BalanceToDisplay() string {
 	balance := a.balanceCents / multiplier
 	return fmt.Sprintf("%d", balance)
 }
+
+func (a Account) AddBalance(cents int64) Account {
+	a.balanceCents = a.BalanceCents() + cents
+	return a
+}

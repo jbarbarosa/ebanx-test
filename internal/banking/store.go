@@ -26,3 +26,16 @@ func (as *AccountStore) FindAccountByID(id int64) (Account, bool) {
 	}
 	return Account{}, false
 }
+
+func (as *AccountStore) UpsertAccount(account Account) Account {
+	for i := range as.accounts {
+		if as.accounts[i].id == account.id {
+			as.mu.Lock()
+			defer as.mu.Unlock()
+			as.accounts[i] = account
+			return account
+		}
+	}
+	as.AddAccount(account)
+	return account
+}

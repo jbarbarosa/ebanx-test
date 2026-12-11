@@ -52,6 +52,23 @@ func TestEventHandler(t *testing.T) {
 			t.Fatal("expected to find the created account in the store, did not find it")
 		}
 	})
+
+	t.Run("a deposit should add to the account when it already exists", func(t *testing.T) {
+		j := []byte(`{"type": "deposit", "destination": "1234", "amount": 10}`)
+		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		recorder := httptest.NewRecorder()
+		handler := banking.NewEventHandler(accountStore)
+
+		handler(recorder, req)
+
+		want := string(`{"destination":{"id":"1234","balance":30}}`)
+		expectedResponse(t, recorder, http.StatusCreated, want)
+		if account, _ := accountStore.FindAccountByID(1234); account.BalanceCents() != 3000 {
+			t.Fatalf("expected to find the account in the store with balance 300, found %d", account.BalanceCents())
+		}
+	})
 }
 
 func expectedResponse(t *testing.T,
