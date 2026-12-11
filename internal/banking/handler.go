@@ -78,7 +78,11 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 		if err != nil {
 			slog.Error("failed to parse request body", "error", err.Error())
 		} else {
-			slog.Info("balance request", slog.Int64("accountID", event.Destination), slog.Int64("amount", event.Amount))
+			slog.Info("event request",
+				slog.String("type", string(event.Type)),
+				slog.Int64("origin", event.Origin),
+				slog.Int64("destination", event.Destination),
+				slog.Int64("amount", event.Amount))
 		}
 
 		switch event.Type {
