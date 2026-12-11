@@ -27,7 +27,7 @@ func (as *AccountStore) FindAccountByID(id int64) (Account, bool) {
 	return Account{}, false
 }
 
-func (as *AccountStore) UpdateBalance(id int64, newBalanceCents int64) {
+func (as *AccountStore) UpdateBalance(id int64, newBalanceCents Cents) {
 	for i := range as.accounts {
 		if as.accounts[i].id == id {
 			as.mu.Lock()

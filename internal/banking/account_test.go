@@ -9,8 +9,8 @@ func TestAccountBalance(t *testing.T) {
 	t.Run("account is created with balance represented as cents", func(t *testing.T) {
 		for _, scenario := range []struct {
 			name     string
-			entry    float64
-			expected int64
+			entry    int64
+			expected banking.Cents
 		}{
 			{
 				name:     "balance of zero should be zero",
@@ -21,11 +21,6 @@ func TestAccountBalance(t *testing.T) {
 				name:     "positive integer should get multiplied",
 				entry:    10,
 				expected: 1000,
-			},
-			{
-				name:     "positive float should get multiplied",
-				entry:    15.5,
-				expected: 1550,
 			},
 		} {
 			balance := banking.NewAccount(1, scenario.entry).BalanceCents()

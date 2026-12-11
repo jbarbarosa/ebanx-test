@@ -2,6 +2,7 @@ package banking
 
 import (
 	"encoding/json/v2"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -25,7 +26,7 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 		account, found := store.FindAccountByID(id)
 		if found {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(account.BalanceToDisplay()))
+			fmt.Fprintf(w, "%v", BaseFromCents(account.BalanceCents()))
 		} else {
 			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte("0"))
@@ -34,9 +35,9 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 }
 
 type Event struct {
-	Type        string  `json:"type"`
-	Destination int64   `json:"destination,string"`
-	Amount      float64 `json:"amount"`
+	Type        string `json:"type"`
+	Destination int64  `json:"destination,string"`
+	Amount      int64  `json:"amount"`
 }
 
 type Destination struct {
@@ -45,7 +46,7 @@ type Destination struct {
 }
 
 func AccountToDestination(account Account) Destination {
-	return Destination{ID: account.id, Balance: account.balanceCents / multiplier}
+	return Destination{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
 }
 
 func NewEventHandler(store *AccountStore) http.HandlerFunc {
@@ -60,7 +61,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 		if err != nil {
 			slog.Error("failed to parse request body", "error", err.Error())
 		} else {
-			slog.Info("balance request", slog.Int64("accountID", event.Destination), slog.Float64("amount", event.Amount))
+			slog.Info("balance request", slog.Int64("accountID", event.Destination), slog.Int64("amount", event.Amount))
 		}
 
 		account := Deposit(store, event.Destination, event.Amount)

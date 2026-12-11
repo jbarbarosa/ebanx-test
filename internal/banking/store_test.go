@@ -27,8 +27,8 @@ func TestStore_FindAccount(t *testing.T) {
 			t.Fatalf("should have found an account of id 1, found %d", id)
 		}
 
-		if balance := account.BalanceToDisplay(); balance != "100" {
-			t.Fatalf("should have found an account of balance 100, found %s", balance)
+		if balance := account.BalanceCents(); balance != 10000 {
+			t.Fatalf("should have found an account of balance 10000, found %v", balance)
 		}
 	})
 }
