@@ -12,7 +12,7 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 10, 64)
 		if err != nil {
-			slog.Error("failed to parse account_id", "error", err.Error())
+			slog.Warn("failed to parse account_id", slog.Any("error", err))
 			http.Error(w, "invalid account_id", http.StatusBadRequest)
 			return
 		}
@@ -64,7 +64,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var event Event
 		if err := json.UnmarshalRead(r.Body, &event, json.RejectUnknownMembers(true)); err != nil {
-			slog.Error("failed to parse request body", "error", err.Error())
+			slog.Warn("failed to parse request body", slog.Any("error", err))
 			http.Error(w, "invalid request body", http.StatusBadRequest)
 			return
 		}
@@ -115,7 +115,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.MarshalWrite(w, v); err != nil {
-		slog.Error("failed to encode response body", "error", err.Error())
+		slog.Error("failed to encode response body", slog.Any("error", err))
 	}
 }
 
