@@ -83,6 +83,20 @@ func TestEventHandler(t *testing.T) {
 		want := string(`0`)
 		expectedResponse(t, recorder, http.StatusNotFound, want)
 	})
+
+	t.Run("a withdrawal request from an existing account should respond with the new balance", func(t *testing.T) {
+		j := []byte(`{"type": "withdrawal", "origin": "1234", "amount": 5}`)
+		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
+
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		recorder := httptest.NewRecorder()
+		handler := banking.NewEventHandler(accountStore)
+
+		handler(recorder, req)
+
+		want := string(`{"destination":{"id":"1234","balance":15}}`)
+		expectedResponse(t, recorder, http.StatusCreated, want)
+	})
 }
 
 func expectedResponse(t *testing.T,
