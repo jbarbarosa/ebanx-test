@@ -33,6 +33,22 @@ func TestBalanceHandler(t *testing.T) {
 
 		expectedResponse(t, recorder, http.StatusOK, "20")
 	})
+
+	t.Run("an account_id that is not a plain decimal number should be rejected", func(t *testing.T) {
+		for _, query := range []string{"", "account_id=", "account_id=abc", "account_id=0x64", "account_id=1_000"} {
+			req := mustBuildRequest("GET", "/balance?"+query, nil)
+
+			accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(100, banking.CentsFromBase(20))})
+			recorder := httptest.NewRecorder()
+			handler := banking.NewBalanceHandler(accountStore)
+
+			handler(recorder, req)
+
+			if code := recorder.Result().StatusCode; code != http.StatusBadRequest {
+				t.Fatalf("expected status %d for %q, got %d", http.StatusBadRequest, query, code)
+			}
+		}
+	})
 }
 
 func TestEventHandler(t *testing.T) {

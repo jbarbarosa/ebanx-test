@@ -16,21 +16,21 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 
-		id, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 0, 64)
+		id, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 10, 64)
 		if err != nil {
-			slog.Error("failed to parse int", "error", err.Error())
-		} else {
-			slog.Info("balance request", slog.Int64("accountID", id))
+			slog.Error("failed to parse account_id", "error", err.Error())
+			http.Error(w, "invalid account_id", http.StatusBadRequest)
+			return
 		}
+		slog.Info("balance request", slog.Int64("accountID", id))
 
 		account, found := store.FindAccountByID(id)
-		if found {
-			w.WriteHeader(http.StatusOK)
-			fmt.Fprintf(w, "%v", BaseFromCents(account.BalanceCents()))
-		} else {
-			w.WriteHeader(http.StatusNotFound)
-			w.Write([]byte("0"))
+		if !found {
+			writeNotFound(w)
+			return
 		}
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, BaseFromCents(account.BalanceCents()))
 	}
 }
 
