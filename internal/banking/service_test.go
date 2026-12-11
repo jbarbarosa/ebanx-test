@@ -61,7 +61,7 @@ func TestWithdraw(t *testing.T) {
 }
 
 func TestTransfer(t *testing.T) {
-	t.Run("should fail to transfer from non-existing account", func(t *testing.T) {
+	t.Run("should fail to transfer-from non-existing account", func(t *testing.T) {
 		accountStore := newStore()
 		_, err := banking.Transfer(accountStore, 4321, 1234, 100)
 		if err == nil {
@@ -70,6 +70,18 @@ func TestTransfer(t *testing.T) {
 
 		if match := errors.Is(err, banking.ErrTransferAccountNotExist); !match {
 			t.Fatalf("expected error to match transfer error, did not: %v", err)
+		}
+	})
+
+	t.Run("should create the trasnfer-to account when it does not exist", func(t *testing.T) {
+		accountStore := newStore()
+		transferResult, err := banking.Transfer(accountStore, 1234, 4321, 100)
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+
+		if transferResult.ToAccount.ID() != 4321 {
+			t.Fatalf("expected transfer to account to be created on transfer with id 4321, was %d", transferResult.FromAccount.ID())
 		}
 	})
 }

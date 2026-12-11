@@ -28,6 +28,15 @@ func Withdraw(store *AccountStore, accountID, amount int64) (Account, error) {
 	return account, nil
 }
 
-func Transfer(store *AccountStore, fromAccountID, toAccountID, amount int64) ([]Account, error) {
-	return []Account{}, ErrTransferAccountNotExist
+type TransferResult struct {
+	FromAccount, ToAccount Account
+}
+
+func Transfer(store *AccountStore, fromAccountID, toAccountID, amount int64) (TransferResult, error) {
+	from, err := Withdraw(store, fromAccountID, amount)
+	if err != nil {
+		return TransferResult{}, ErrTransferAccountNotExist
+	}
+	to := Deposit(store, toAccountID, amount)
+	return TransferResult{from, to}, nil
 }
