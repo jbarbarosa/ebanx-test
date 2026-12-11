@@ -33,3 +33,8 @@ func (a Account) AddBalance(cents Cents) Account {
 	a.balanceCents = a.BalanceCents() + cents
 	return a
 }
+
+func (a Account) SubtractBalance(cents Cents) Account {
+	a.balanceCents = a.BalanceCents() - cents
+	return a
+}

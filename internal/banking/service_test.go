@@ -42,6 +42,22 @@ func TestWithdraw(t *testing.T) {
 			t.Fatalf("expected error to match withdrawal error, did not: %v", err)
 		}
 	})
+
+	t.Run("should deduct from the balance when account exists", func(t *testing.T) {
+		accountStore := newStore()
+		account, err := banking.Withdraw(accountStore, 1234, 5)
+		if err != nil {
+			t.Fatal("expected error, got none")
+		}
+
+		if account.BalanceCents() != 1500 {
+			t.Fatalf("expected balance to match 2000 - 500, got %d", account.BalanceCents())
+		}
+
+		if stored, _ := accountStore.FindAccountByID(1234); stored.BalanceCents() != account.BalanceCents() {
+			t.Fatalf("expected stored account to match returned balance of %d, was %d", account.BalanceCents(), stored.BalanceCents())
+		}
+	})
 }
 
 func newStore() *banking.AccountStore {

@@ -18,5 +18,11 @@ func Deposit(store *AccountStore, accountID int64, amount int64) Account {
 }
 
 func Withdraw(store *AccountStore, accountID, amount int64) (Account, error) {
-	return Account{}, ErrWithdrawAccountNotExist
+	account, found := store.FindAccountByID(accountID)
+	if !found {
+		return account, ErrWithdrawAccountNotExist
+	}
+	account = account.SubtractBalance(CentsFromBase(amount))
+	store.UpdateBalance(accountID, account.BalanceCents())
+	return account, nil
 }
