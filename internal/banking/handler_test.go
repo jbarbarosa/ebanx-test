@@ -3,7 +3,6 @@ package banking_test
 import (
 	"bytes"
 	"ebanx/internal/banking"
-	"encoding/json/v2"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -12,10 +11,7 @@ import (
 
 func TestBalanceHandler(t *testing.T) {
 	t.Run("get balance for non-existing account should return not-found and zero balance", func(t *testing.T) {
-		req, err := http.NewRequest("GET", "/balance?account_id=1234", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
+		req := mustMakeRequest("GET", "/balance?account_id=1234", nil)
 
 		accountStore := banking.NewAccountStore([]banking.Account{})
 		recorder := httptest.NewRecorder()
@@ -27,10 +23,7 @@ func TestBalanceHandler(t *testing.T) {
 	})
 
 	t.Run("get balance for existing account should return http-ok and the balance", func(t *testing.T) {
-		req, err := http.NewRequest("GET", "/balance?account_id=1234", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
+		req := mustMakeRequest("GET", "/balance?account_id=1234", nil)
 
 		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
@@ -44,14 +37,8 @@ func TestBalanceHandler(t *testing.T) {
 
 func TestEventHandler(t *testing.T) {
 	t.Run("a deposit should create an account, when it does not exist, with that balance", func(t *testing.T) {
-		payload := map[string]any{"type": "deposit", "destination": "100", "amount": 10}
-		j, err := json.Marshal(payload)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		req := httptest.NewRequest("POST", "/event", bytes.NewReader(j))
-		req.Header.Set("Content-Type", "application/json")
+		j := []byte(`{"type": "deposit", "destination": "100", "amount": 10}`)
+		req := mustMakeRequest("POST", "/event", bytes.NewReader(j))
 
 		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 		recorder := httptest.NewRecorder()
@@ -83,5 +70,14 @@ func expectedResponse(t *testing.T,
 
 	if string(res) != body {
 		t.Fatalf("expected response to be %s, was %s", body, string(res))
+	}
+}
+
+func mustMakeRequest(method, url string, body io.Reader) *http.Request {
+	if req, err := http.NewRequest(method, url, body); err != nil {
+		panic(err)
+	} else {
+		req.Header.Set("Content-Type", "application/json")
+		return req
 	}
 }
