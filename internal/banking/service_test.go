@@ -9,7 +9,7 @@ import (
 func TestDeposit(t *testing.T) {
 	t.Run("should add to an existing account's balance", func(t *testing.T) {
 		accountStore := newStore()
-		account := banking.Deposit(accountStore, 1234, 1000)
+		account := banking.Deposit(accountStore, 1234, 1000).Destination
 
 		if account.BalanceCents() != 3000 {
 			t.Fatalf("expected account balance to be 3000, was %d", account.BalanceCents())
@@ -18,7 +18,7 @@ func TestDeposit(t *testing.T) {
 
 	t.Run("should create an account when the id does not match an existing one", func(t *testing.T) {
 		accountStore := newStore()
-		account := banking.Deposit(accountStore, 1, 1000)
+		account := banking.Deposit(accountStore, 1, 1000).Destination
 
 		if account.ID() != 1 {
 			t.Fatalf("expected to find an account with id 1, found %d", account.ID())
@@ -45,10 +45,11 @@ func TestWithdraw(t *testing.T) {
 
 	t.Run("should deduct from the balance when account exists", func(t *testing.T) {
 		accountStore := newStore()
-		account, err := banking.Withdraw(accountStore, 1234, 500)
+		result, err := banking.Withdraw(accountStore, 1234, 500)
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
+		account := result.Origin
 
 		if account.BalanceCents() != 1500 {
 			t.Fatalf("expected balance to match 2000 - 500, got %d", account.BalanceCents())
@@ -105,8 +106,8 @@ func TestTransfer(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 
-		if transferResult.ToAccount.ID() != 4321 {
-			t.Fatalf("expected transfer to account to be created on transfer with id 4321, was %d", transferResult.FromAccount.ID())
+		if transferResult.Destination.ID() != 4321 {
+			t.Fatalf("expected transfer to account to be created on transfer with id 4321, was %d", transferResult.Destination.ID())
 		}
 	})
 }

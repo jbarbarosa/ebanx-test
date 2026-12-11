@@ -2,7 +2,7 @@ package banking
 
 import (
 	"encoding/json/v2"
-	"fmt"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -27,11 +27,16 @@ func NewBalanceHandler(store *AccountStore) http.HandlerFunc {
 	}
 }
 
-type Event struct {
+type EventRequest struct {
 	Type        EventType `json:"type"`
 	Destination int64     `json:"destination,string"`
 	Origin      int64     `json:"origin,string"`
 	Amount      int64     `json:"amount"`
+}
+
+type EventResponse struct {
+	Origin      *AccountResponse `json:"origin,omitzero"`
+	Destination *AccountResponse `json:"destination,omitzero"`
 }
 
 type AccountResponse struct {
@@ -39,16 +44,11 @@ type AccountResponse struct {
 	Balance int64 `json:"balance"`
 }
 
-type EventType string
-
-const (
-	EventDeposit  EventType = "deposit"
-	EventWithdraw EventType = "withdraw"
-	EventTransfer EventType = "transfer"
-)
-
-func AccountToResponse(account Account) AccountResponse {
-	return AccountResponse{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
+func accountToResponse(account *Account) *AccountResponse {
+	if account == nil {
+		return nil
+	}
+	return &AccountResponse{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
 }
 
 func NewResetHandler(store *AccountStore) http.HandlerFunc {
@@ -62,53 +62,36 @@ func NewResetHandler(store *AccountStore) http.HandlerFunc {
 
 func NewEventHandler(store *AccountStore) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		var event Event
-		if err := json.UnmarshalRead(r.Body, &event, json.RejectUnknownMembers(true)); err != nil {
+		var req EventRequest
+		if err := json.UnmarshalRead(r.Body, &req, json.RejectUnknownMembers(true)); err != nil {
 			slog.Warn("failed to parse request body", slog.Any("error", err))
 			http.Error(w, "invalid request body", http.StatusBadRequest)
 			return
 		}
 		slog.Info("event request",
-			slog.String("type", string(event.Type)),
-			slog.Int64("origin", event.Origin),
-			slog.Int64("destination", event.Destination),
-			slog.Int64("amount", event.Amount))
+			slog.String("type", string(req.Type)),
+			slog.Int64("origin", req.Origin),
+			slog.Int64("destination", req.Destination),
+			slog.Int64("amount", req.Amount))
 
-		if event.Amount <= 0 {
+		if req.Amount <= 0 {
 			http.Error(w, "amount must be greater than zero", http.StatusBadRequest)
 			return
 		}
-		amount := CentsFromBase(event.Amount)
 
-		switch event.Type {
-		case EventDeposit:
-			to := AccountToResponse(Deposit(store, event.Destination, amount))
-			writeJSON(w, http.StatusCreated, EventResponse{Destination: &to})
-		case EventWithdraw:
-			acc, err := Withdraw(store, event.Origin, amount)
-			if err != nil {
-				writeNotFound(w)
-				return
-			}
-			from := AccountToResponse(acc)
-			writeJSON(w, http.StatusCreated, EventResponse{Origin: &from})
-		case EventTransfer:
-			t, err := Transfer(store, event.Origin, event.Destination, amount)
-			if err != nil {
-				writeNotFound(w)
-				return
-			}
-			from, to := AccountToResponse(t.FromAccount), AccountToResponse(t.ToAccount)
-			writeJSON(w, http.StatusCreated, EventResponse{Origin: &from, Destination: &to})
+		result, err := processEvent(store, req, CentsFromBase(req.Amount))
+		switch {
+		case errors.Is(err, ErrUnknownEventType):
+			http.Error(w, err.Error(), http.StatusBadRequest)
+		case err != nil:
+			writeNotFound(w)
 		default:
-			http.Error(w, fmt.Sprintf("unknown event type: %q", event.Type), http.StatusBadRequest)
+			writeJSON(w, http.StatusCreated, EventResponse{
+				Origin:      accountToResponse(result.Origin),
+				Destination: accountToResponse(result.Destination),
+			})
 		}
 	}
-}
-
-type EventResponse struct {
-	Origin      *AccountResponse `json:"origin,omitzero"`
-	Destination *AccountResponse `json:"destination,omitzero"`
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

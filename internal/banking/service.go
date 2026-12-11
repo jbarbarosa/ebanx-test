@@ -10,7 +10,11 @@ var (
 	ErrNotEnoughBalance = errors.New("not enough balance")
 )
 
-func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
+type EventResult struct {
+	Origin, Destination *Account
+}
+
+func Deposit(store *AccountStore, accountID int64, amount Cents) EventResult {
 	account, found := store.FindAccountByID(accountID)
 	if found {
 		account = account.AddBalance(amount)
@@ -20,33 +24,29 @@ func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
 		store.AddAccount(account)
 	}
 
-	return account
+	return EventResult{Destination: &account}
 }
 
-func Withdraw(store *AccountStore, accountID int64, amount Cents) (Account, error) {
+func Withdraw(store *AccountStore, accountID int64, amount Cents) (EventResult, error) {
 	account, found := store.FindAccountByID(accountID)
 	if !found {
-		return account, ErrAccountNotFound
+		return EventResult{}, ErrAccountNotFound
 	}
 
 	if account.BalanceCents() < amount {
-		return account, ErrNotEnoughBalance
+		return EventResult{}, ErrNotEnoughBalance
 	}
 
 	account = account.SubtractBalance(amount)
 	store.UpdateBalance(accountID, account.BalanceCents())
-	return account, nil
+	return EventResult{Origin: &account}, nil
 }
 
-type TransferResult struct {
-	FromAccount, ToAccount Account
-}
-
-func Transfer(store *AccountStore, fromAccountID, toAccountID int64, amount Cents) (TransferResult, error) {
+func Transfer(store *AccountStore, fromAccountID, toAccountID int64, amount Cents) (EventResult, error) {
 	from, err := Withdraw(store, fromAccountID, amount)
 	if err != nil {
-		return TransferResult{}, fmt.Errorf("transfer from account %d: %w", fromAccountID, err)
+		return EventResult{}, fmt.Errorf("transfer from account %d: %w", fromAccountID, err)
 	}
 	to := Deposit(store, toAccountID, amount)
-	return TransferResult{from, to}, nil
+	return EventResult{Origin: from.Origin, Destination: to.Destination}, nil
 }
