@@ -4,6 +4,7 @@ import "errors"
 
 var ErrWithdrawAccountNotExist = errors.New("the account does not exist for withdrawal")
 var ErrTransferAccountNotExist = errors.New("the account to transfer from does not exist")
+var ErrNotEnoughBalance = errors.New("the account does not have enough balance")
 
 func Deposit(store *AccountStore, accountID int64, amount Cents) Account {
 	account, found := store.FindAccountByID(accountID)
@@ -23,6 +24,11 @@ func Withdraw(store *AccountStore, accountID int64, amount Cents) (Account, erro
 	if !found {
 		return account, ErrWithdrawAccountNotExist
 	}
+
+	if account.BalanceCents() < amount {
+		return account, ErrNotEnoughBalance
+	}
+
 	account = account.SubtractBalance(amount)
 	store.UpdateBalance(accountID, account.BalanceCents())
 	return account, nil

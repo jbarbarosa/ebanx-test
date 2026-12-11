@@ -47,7 +47,7 @@ func TestWithdraw(t *testing.T) {
 		accountStore := newStore()
 		account, err := banking.Withdraw(accountStore, 1234, 500)
 		if err != nil {
-			t.Fatal("expected error, got none")
+			t.Fatalf("expected no error, got %v", err)
 		}
 
 		if account.BalanceCents() != 1500 {
@@ -56,6 +56,22 @@ func TestWithdraw(t *testing.T) {
 
 		if stored, _ := accountStore.FindAccountByID(1234); stored.BalanceCents() != account.BalanceCents() {
 			t.Fatalf("expected stored account to match returned balance of %d, was %d", account.BalanceCents(), stored.BalanceCents())
+		}
+	})
+
+	t.Run("should not allow to withdraw into a negative balance", func(t *testing.T) {
+		accountStore := newStore()
+		_, err := banking.Withdraw(accountStore, 1234, 2001)
+		if err == nil {
+			t.Fatal("expected error, got none")
+		}
+
+		if !errors.Is(err, banking.ErrNotEnoughBalance) {
+			t.Fatalf("expected error to be %v, was %v", banking.ErrNotEnoughBalance, err)
+		}
+
+		if stored, _ := accountStore.FindAccountByID(1234); stored.BalanceCents() != 2000 {
+			t.Fatalf("expected stored account to hold old balance of %d, was %d", 2000, stored.BalanceCents())
 		}
 	})
 }
@@ -75,7 +91,7 @@ func TestTransfer(t *testing.T) {
 
 	t.Run("should create the trasnfer-to account when it does not exist", func(t *testing.T) {
 		accountStore := newStore()
-		transferResult, err := banking.Transfer(accountStore, 1234, 4321, 10000)
+		transferResult, err := banking.Transfer(accountStore, 1234, 4321, 1000)
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
