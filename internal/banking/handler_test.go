@@ -111,6 +111,19 @@ func TestEventHandler(t *testing.T) {
 	})
 }
 
+func TestResetHandler(t *testing.T) {
+	t.Run("should wipe the store", func(t *testing.T) {
+		req := mustBuildRequest("POST", "/reset", nil)
+		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		recorder := httptest.NewRecorder()
+		handler := banking.NewResetHandler(accountStore)
+
+		handler(recorder, req)
+		want := "OK"
+		expectedResponse(t, recorder, http.StatusOK, want)
+	})
+}
+
 func expectedResponse(t *testing.T,
 	rec *httptest.ResponseRecorder,
 	statusCode int,

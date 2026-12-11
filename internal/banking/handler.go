@@ -58,6 +58,14 @@ func AccountToDestination(account Account) Destination {
 	return Destination{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
 }
 
+func NewResetHandler(store *AccountStore) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		store = NewAccountStore([]Account{})
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("OK"))
+	}
+}
+
 func NewEventHandler(store *AccountStore) http.HandlerFunc {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
