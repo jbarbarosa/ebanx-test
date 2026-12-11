@@ -1,5 +1,9 @@
 package banking
 
+import "errors"
+
+var ErrWithdrawAccountNotExist = errors.New("the account does not exist for withdrawal")
+
 func Deposit(store *AccountStore, accountID int64, amount int64) Account {
 	account, found := store.FindAccountByID(accountID)
 	if found {
@@ -11,4 +15,8 @@ func Deposit(store *AccountStore, accountID int64, amount int64) Account {
 	}
 
 	return account
+}
+
+func Withdraw(store *AccountStore, accountID, amount int64) (Account, error) {
+	return Account{}, ErrWithdrawAccountNotExist
 }

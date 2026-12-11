@@ -2,12 +2,13 @@ package banking_test
 
 import (
 	"ebanx/internal/banking"
+	"errors"
 	"testing"
 )
 
 func TestDeposit(t *testing.T) {
 	t.Run("should add to an existing account's balance", func(t *testing.T) {
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := newStore()
 		account := banking.Deposit(accountStore, 1234, 10)
 
 		if account.BalanceCents() != 3000 {
@@ -16,7 +17,7 @@ func TestDeposit(t *testing.T) {
 	})
 
 	t.Run("should create an account when the id does not match an existing one", func(t *testing.T) {
-		accountStore := banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
+		accountStore := newStore()
 		account := banking.Deposit(accountStore, 1, 10)
 
 		if account.ID() != 1 {
@@ -27,4 +28,22 @@ func TestDeposit(t *testing.T) {
 			t.Fatalf("expected account balance to be 1000, was %d", account.BalanceCents())
 		}
 	})
+}
+
+func TestWithdraw(t *testing.T) {
+	t.Run("should error when the account does not exist", func(t *testing.T) {
+		accountStore := newStore()
+		_, err := banking.Withdraw(accountStore, 1, 10)
+		if err == nil {
+			t.Fatal("expected error, got none")
+		}
+
+		if match := errors.Is(err, banking.ErrWithdrawAccountNotExist); !match {
+			t.Fatalf("expected error to match withdrawal error, did not: %v", err)
+		}
+	})
+}
+
+func newStore() *banking.AccountStore {
+	return banking.NewAccountStore([]banking.Account{banking.NewAccount(1234, 20)})
 }
