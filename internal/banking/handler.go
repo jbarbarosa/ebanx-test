@@ -83,6 +83,10 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 			slog.Int64("destination", event.Destination),
 			slog.Int64("amount", event.Amount))
 
+		if event.Amount <= 0 {
+			http.Error(w, "amount must be greater than zero", http.StatusBadRequest)
+			return
+		}
 		amount := CentsFromBase(event.Amount)
 
 		switch event.Type {

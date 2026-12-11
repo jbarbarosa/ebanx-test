@@ -109,6 +109,23 @@ func TestEventHandler(t *testing.T) {
 		want := string(`{"origin":{"id":"1234","balance":5},"destination":{"id":"200","balance":15}}`)
 		expectedResponse(t, response, http.StatusCreated, want)
 	})
+
+	t.Run("a non-positive amount should be rejected for every event type", func(t *testing.T) {
+		for _, body := range []string{
+			`{"type": "deposit", "destination": "1234", "amount": -10}`,
+			`{"type": "withdraw", "origin": "1234", "amount": -10}`,
+			`{"type": "transfer", "origin": "1234", "amount": -10, "destination": "200"}`,
+			`{"type": "deposit", "destination": "1234", "amount": 0}`,
+		} {
+			req := mustBuildRequest("POST", "/event", bytes.NewReader([]byte(body)))
+
+			response := makeEventRequest(req)
+
+			if code := response.Result().StatusCode; code != http.StatusBadRequest {
+				t.Fatalf("expected status %d for %s, got %d", http.StatusBadRequest, body, code)
+			}
+		}
+	})
 }
 
 func TestResetHandler(t *testing.T) {
