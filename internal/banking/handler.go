@@ -41,7 +41,7 @@ type Event struct {
 	Amount      int64     `json:"amount"`
 }
 
-type Destination struct {
+type AccountResponse struct {
 	ID      int64 `json:"id,string"`
 	Balance int64 `json:"balance"`
 }
@@ -54,8 +54,8 @@ const (
 	EventTransfer EventType = "transfer"
 )
 
-func AccountToDestination(account Account) Destination {
-	return Destination{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
+func AccountToResponse(account Account) AccountResponse {
+	return AccountResponse{ID: account.id, Balance: BaseFromCents(account.BalanceCents())}
 }
 
 func NewResetHandler(store *AccountStore) http.HandlerFunc {
@@ -84,7 +84,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 		switch event.Type {
 		case EventDeposit:
 			account := Deposit(store, event.Destination, event.Amount)
-			response := map[string]Destination{"destination": AccountToDestination(account)}
+			response := map[string]AccountResponse{"destination": AccountToResponse(account)}
 			j, err := json.Marshal(response)
 			if err != nil {
 				slog.Error("failed to parse response body", "error", err.Error())
@@ -100,7 +100,7 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 				w.Write([]byte("0"))
 				return
 			}
-			response := map[string]Destination{"origin": AccountToDestination(account)}
+			response := map[string]AccountResponse{"origin": AccountToResponse(account)}
 			j, err := json.Marshal(response)
 			if err != nil {
 				slog.Error("failed to parse response body", "error", err.Error())
@@ -116,8 +116,8 @@ func NewEventHandler(store *AccountStore) http.HandlerFunc {
 				return
 			}
 
-			response := map[string]any{"origin": AccountToDestination(transference.FromAccount),
-				"destination": AccountToDestination(transference.ToAccount)}
+			response := map[string]any{"origin": AccountToResponse(transference.FromAccount),
+				"destination": AccountToResponse(transference.ToAccount)}
 			j, err := json.Marshal(response)
 			if err != nil {
 				slog.Error("failed to parse response body", "error", err.Error())
